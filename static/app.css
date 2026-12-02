@@ -1,0 +1,6 @@
+/* tiny helper styles (optional) */
+.sidebar-link-active {
+  background: #eff6ff;      /* light blue */
+  color: #1d4ed8;           /* blue */
+  border: 1px solid #bfdbfe;
+}

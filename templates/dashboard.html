@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="px-6 py-6">
+
+  <!-- Breadcrumb -->
+  <div class="text-sm text-slate-500 mb-2">
+    Dashboard
+  </div>
+
+  <!-- Title -->
+  <h1 class="text-3xl font-bold text-slate-900">Dashboard</h1>
+  <p class="text-slate-500 mt-1 mb-6">
+    High-level overview of sales and inventory performance
+  </p>
+
+  <!-- KPI CARDS -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+    <!-- Total Products -->
+    <div class="border border-slate-200 rounded-xl p-6 bg-blue-50/30">
+      <div class="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path
+            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+          </path>
+        </svg>
+      </div>
+
+      <div class="text-sm text-slate-600">Total Products</div>
+      <div class="text-3xl font-bold text-slate-900 mt-1">
+        {{ "{:,}".format(kpis.total_products or 0) }}
+      </div>
+      <div class="text-xs text-slate-500 mt-1">
+        Unique SKUs in Product Master
+      </div>
+    </div>
+
+    <!-- Slow-Moving Parts -->
+    <div class="border border-slate-200 rounded-xl p-6 bg-yellow-50/40">
+      <div class="w-11 h-11 rounded-xl bg-yellow-100 flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-yellow-600" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+
+      <div class="text-sm text-slate-600">Slow-Moving Parts</div>
+      <div class="text-3xl font-bold text-slate-900 mt-1">
+        {{ "{:,}".format(kpis.slow_moving_parts or 0) }}
+      </div>
+      <div class="text-xs text-slate-500 mt-1">
+        No/old sales ≥ 90 days
+      </div>
+
+      {% set slow = kpis.slow_moving_parts or 0 %}
+      <div class="mt-3">
+        {% if slow == 0 %}
+        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+          Healthy
+        </span>
+        {% elif slow <= 10 %} <span
+          class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
+          Watch
+          </span>
+          {% else %}
+          <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-200 text-yellow-800">
+            Attention
+          </span>
+          {% endif %}
+      </div>
+    </div>
+
+    <!-- Obsolete Parts -->
+    <div class="border border-slate-200 rounded-xl p-6 bg-red-50/40">
+      <div class="w-11 h-11 rounded-xl bg-red-100 flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-red-600" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+
+      <div class="text-sm text-slate-600">Obsolete Parts</div>
+      <div class="text-3xl font-bold text-slate-900 mt-1">
+        {{ "{:,}".format(kpis.obsolete_parts or 0) }}
+      </div>
+      <div class="text-xs text-slate-500 mt-1">
+        No/old sales ≥ 180 days
+      </div>
+
+      <div class="mt-3">
+        {% if (kpis.obsolete_parts or 0) == 0 %}
+        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+          Healthy
+        </span>
+        {% else %}
+        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+          Action Needed
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Total Sales -->
+    <div class="border border-slate-200 rounded-xl p-6 bg-green-50/40">
+      <div class="w-11 h-11 rounded-xl bg-green-100 flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-600" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20V10"></path>
+          <path d="M18 20V4"></path>
+          <path d="M6 20v-6"></path>
+        </svg>
+      </div>
+
+      <div class="text-sm text-slate-600">Total Sales (Current Month)</div>
+      <div class="text-3xl font-bold text-slate-900 mt-1">
+        {{ "{:,}".format(kpis.total_sales_current_month or 0) }}
+      </div>
+      <div class="text-xs text-slate-500 mt-1">
+        Total quantity sold this month
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- CHARTS -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Sales Trend -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-slate-900">
+          Sales Trend (Last 6 Months)
+        </h3>
+        <span class="text-xs text-slate-500">Quantity Sold</span>
+      </div>
+
+      <div class="mt-4">
+        <div id="trendEmpty"
+          class="hidden h-64 flex items-center justify-center border border-dashed border-slate-300 rounded-lg text-slate-400">
+          No sales trend data available
+        </div>
+        <div id="trendWrap" class="h-64">
+          <canvas id="salesTrendChart" class="w-full h-full"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top 5 Products -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-slate-900">
+          Top 5 Selling Products (Current Month)
+        </h3>
+        <span class="text-xs text-slate-500">Quantity Sold</span>
+      </div>
+
+      <div class="mt-4">
+        <div id="topEmpty"
+          class="hidden h-64 flex items-center justify-center border border-dashed border-slate-300 rounded-lg text-slate-400">
+          No top products data available
+        </div>
+        <div id="topWrap" class="h-64">
+          <canvas id="topProductsChart" class="w-full h-full"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+  // Backend data -> JS
+  const salesTrend = {{ (sales_trend or[]) | tojson }};
+  const topProducts = {{ (top_products or[]) | tojson }};
+
+  // ---------
+  // Helpers
+  // ---------
+  function showEmptyState(wrapId, emptyId) {
+    document.getElementById(wrapId).classList.add("hidden");
+    document.getElementById(emptyId).classList.remove("hidden");
+  }
+
+  // -----------------------------
+  // 1) Sales Trend (Line Chart)
+  // -----------------------------
+  if (!salesTrend || salesTrend.length === 0) {
+    showEmptyState("trendWrap", "trendEmpty");
+  } else {
+    const trendLabels = salesTrend.map(x => x.month);
+    const trendValues = salesTrend.map(x => x.qty);
+
+    const ctxTrend = document.getElementById("salesTrendChart").getContext("2d");
+
+    new Chart(ctxTrend, {
+      type: "line",
+      data: {
+        labels: trendLabels,
+        datasets: [{
+          label: "Total Qty Sold",
+          data: trendValues,
+          tension: 0.35,
+          borderWidth: 2,
+          pointRadius: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+
+  // --------------------------------------
+  // 2) Top 5 Products (Bar Chart)
+  // --------------------------------------
+  if (!topProducts || topProducts.length === 0) {
+    showEmptyState("topWrap", "topEmpty");
+  } else {
+    const topLabels = topProducts.map(x =>
+      [x.sku, x.name || "Unknown Part"]
+    );
+    const topValues = topProducts.map(x => x.qty);
+
+    const ctxTop = document.getElementById("topProductsChart").getContext("2d");
+
+    new Chart(ctxTop, {
+      type: "bar",
+      data: {
+        labels: topLabels,
+        datasets: [{
+          label: "Qty Sold",
+          data: topValues,
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+
+  <div class="flex items-end justify-between gap-4 flex-wrap">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Inventory & SKUs</h2>
+      <p class="text-slate-600 text-sm mt-1">
+        This page is connected to the same database as Upload, Dashboard, and Reports — updates reflect everywhere.
+      </p>
+    </div>
+  </div>
+
+  <!-- Add / Upsert SKU -->
+  <div class="bg-white p-6 rounded-lg border border-slate-200">
+    <h3 class="font-semibold mb-4">Add / Update SKU</h3>
+
+    <form method="POST" action="{{ url_for('inventory_add') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+      <input name="part_number" placeholder="Part Number (SKU) *" required class="border p-2 rounded md:col-span-2">
+      <input name="part_name" placeholder="Part Name (optional)" class="border p-2 rounded md:col-span-2">
+      <input name="category" placeholder="Category (optional)" class="border p-2 rounded md:col-span-2">
+
+      <input name="unit_cost" type="number" step="0.01" placeholder="Unit Cost (optional)" class="border p-2 rounded md:col-span-2">
+      <input name="current_stock_qty" type="number" placeholder="Current Stock *" required class="border p-2 rounded md:col-span-2">
+      <input name="reorder_level" type="number" placeholder="Reorder Level" value="0" class="border p-2 rounded md:col-span-2">
+
+      <input name="stock_start_date" type="date" placeholder="Stock Start Date" class="border p-2 rounded md:col-span-2">
+
+      <button class="md:col-span-4 bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+        Save SKU
+      </button>
+    </form>
+
+    <p class="text-xs text-slate-500 mt-3">
+      Tip: If you already upload Product Master + Inventory via Excel, you usually don't need to add SKUs here — this page will show them automatically.
+    </p>
+  </div>
+
+  <!-- Inventory Table -->
+  <div class="bg-white p-6 rounded-lg border border-slate-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold">SKU List</h3>
+      <span class="text-sm text-slate-600">Total: {{ items|length }}</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b bg-slate-50">
+            <th class="text-left p-2">Part Number</th>
+            <th class="text-left p-2">Part Name</th>
+            <th class="text-left p-2">Category</th>
+            <th class="text-left p-2">Stock</th>
+            <th class="text-left p-2">Reorder</th>
+            <th class="text-left p-2">Status</th>
+            <th class="text-left p-2">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for item in items %}
+          <tr class="border-b">
+            <td class="p-2 font-mono">{{ item.part_number }}</td>
+            <td class="p-2">{{ item.part_name or "—" }}</td>
+            <td class="p-2">{{ item.category or "—" }}</td>
+
+            <td class="p-2">
+              <form method="POST" action="{{ url_for('inventory_update', part_number=item.part_number) }}" class="flex gap-2 items-center">
+                <input type="number" name="current_stock_qty" value="{{ item.current_stock_qty }}"
+                       class="w-24 border p-1 rounded">
+            </td>
+
+            <td class="p-2">
+                <input type="number" name="reorder_level" value="{{ item.reorder_level }}"
+                       class="w-24 border p-1 rounded">
+            </td>
+
+            <td class="p-2">
+              {% if item.current_stock_qty == 0 %}
+                <span class="text-red-600 font-semibold">OUT</span>
+              {% elif item.current_stock_qty <= item.reorder_level %}
+                <span class="text-orange-600 font-semibold">LOW</span>
+              {% else %}
+                <span class="text-green-600 font-semibold">OK</span>
+              {% endif %}
+            </td>
+
+            <td class="p-2">
+              <div class="flex gap-2">
+                <button class="bg-slate-800 text-white px-3 py-1 rounded hover:bg-slate-900">
+                  Update
+                </button>
+              </form>
+
+              <form method="POST" action="{{ url_for('inventory_delete', part_number=item.part_number) }}"
+                    onsubmit="return confirm('Delete this SKU from inventory? (Product master and sales history will remain)');">
+                <button class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">
+                  Delete
+                </button>
+              </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

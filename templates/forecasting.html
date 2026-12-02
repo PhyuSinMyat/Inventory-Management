@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <div>
+    <h2 class="text-2xl font-bold text-slate-900">Demand Forecasting</h2>
+    <p class="text-slate-600 text-sm mt-1">
+      Uses last 30 days of sales (if available) to estimate average daily demand and suggests reorder quantities for the next 7 days.
+    </p>
+  </div>
+
+  <div class="bg-white p-6 rounded-lg border border-slate-200 overflow-x-auto">
+    <table class="w-full border-collapse text-sm">
+      <thead>
+        <tr class="border-b bg-slate-50">
+          <th class="text-left p-2">Part Number</th>
+          <th class="text-left p-2">Part Name</th>
+          <th class="text-left p-2">Current Stock</th>
+          <th class="text-left p-2">Avg Daily Demand</th>
+          <th class="text-left p-2">7-Day Forecast</th>
+          <th class="text-left p-2">Suggested Reorder</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in forecast_data %}
+        <tr class="border-b">
+          <td class="p-2 font-mono">{{ r.part_number }}</td>
+          <td class="p-2">{{ r.part_name }}</td>
+          <td class="p-2">{{ r.current_stock_qty }}</td>
+          <td class="p-2">{{ r.avg_daily_demand }}</td>
+          <td class="p-2">{{ r.forecast_horizon_qty }}</td>
+          <td class="p-2">
+            {% if r.suggested_reorder > 0 %}
+              <span class="font-semibold text-orange-700">{{ r.suggested_reorder }}</span>
+            {% else %}
+              <span class="text-green-700">0</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if forecast_data|length == 0 %}
+      <p class="text-slate-600 mt-3">No inventory items found yet. Upload Inventory data or add SKUs in the Inventory page.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

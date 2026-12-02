@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{#
+This page EXTENDS base.html so we reuse the same top bar + sidebar navigation.
+Only the page-specific content is placed inside the block below.
+#}
+
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+  <!-- Breadcrumb -->
+  <div class="text-sm text-slate-500">
+    <a href="{{ url_for('dashboard') }}" class="hover:text-slate-700">Dashboard</a>
+    <span class="mx-2">›</span>
+    <span class="text-slate-800 font-medium">Data Upload</span>
+  </div>
+
+  <!-- Page Header -->
+  <div class="space-y-2">
+    <h2 class="text-3xl font-bold text-slate-900">Upload Sales Data</h2>
+    <p class="text-slate-600">
+      Upload your monthly data files to keep forecasts and reports up-to-date
+    </p>
+  </div>
+
+  <!-- Flash messages:
+    - Flask can send feedback messages using flash("message", "category")
+    - We display them here so user knows success/failure after POST upload
+    - Categories: success / danger / notice -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="space-y-3">
+    {% for category, message in messages %}
+    {% if category == "success" %}
+    <div class="p-4 rounded-xl border border-green-200 bg-green-50 text-green-800">
+      <div class="font-semibold">Success</div>
+      <div class="text-sm">{{ message }}</div>
+    </div>
+    {% elif category == "danger" %}
+    <div class="p-4 rounded-xl border border-red-200 bg-red-50 text-red-800">
+      <div class="font-semibold">Error</div>
+      <div class="text-sm">{{ message }}</div>
+    </div>
+    {% else %}
+    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-800">
+      <div class="font-semibold">Notice</div>
+      <div class="text-sm">{{ message }}</div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+
+
+  {% if upload_summary %}
+  <!-- Upload Validation Feedback Panel -->
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+    <div class="p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h3 class="text-lg font-semibold text-slate-900">Upload Validation Summary</h3>
+          <p class="text-sm text-slate-600">Batch #{{ upload_summary.batch_id }} ({{ upload_summary.upload_type|capitalize }})</p>
+        </div>
+
+        {% if upload_summary.has_error_file %}
+        <a href="{{ url_for('download_upload_error_file', record_id=upload_summary.batch_id) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition">
+          Download Error File
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl border bg-slate-50">
+          <div class="text-xs text-slate-500">Total rows processed</div>
+          <div class="text-2xl font-bold text-slate-900">{{ upload_summary.total_rows }}</div>
+        </div>
+        <div class="p-4 rounded-xl border bg-green-50 border-green-200">
+          <div class="text-xs text-green-700">Successful records</div>
+          <div class="text-2xl font-bold text-green-800">{{ upload_summary.success_rows }}</div>
+        </div>
+        <div class="p-4 rounded-xl border bg-red-50 border-red-200">
+          <div class="text-xs text-red-700">Failed records</div>
+          <div class="text-2xl font-bold text-red-800">{{ upload_summary.failed_rows }}</div>
+        </div>
+      </div>
+
+      {% if upload_summary.reason_counts and upload_summary.failed_rows > 0 %}
+      <div class="pt-2">
+        <div class="text-sm font-semibold text-slate-900">Failure reasons</div>
+        <ul class="mt-2 space-y-1 text-sm text-slate-700">
+          {% for reason, cnt in upload_summary.reason_counts.items() %}
+            <li class="flex items-start justify-between gap-3">
+              <span class="pr-4">{{ reason }}</span>
+              <span class="font-semibold text-slate-900">{{ cnt }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Important Instructions -->
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+    <div class="p-6 space-y-4">
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700">
+          <!-- doc icon -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 2v6h6"></path>
+            <path d="M16 13H8"></path>
+            <path d="M16 17H8"></path>
+            <path d="M10 9H8"></path>
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900">Important Instructions</h3>
+      </div>
+
+      <ul class="space-y-2 text-slate-700">
+        <li class="flex gap-3">
+          <span class="text-blue-600 mt-1">•</span>
+          <span><b>Accepted formats:</b> Excel (.xlsx, .xls) or CSV (.csv) files only</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="text-blue-600 mt-1">•</span>
+          <span><b>Upload frequency:</b> Please upload new data monthly to maintain accuracy</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="text-blue-600 mt-1">•</span>
+          <span><b>File size limit:</b> Maximum 10MB per file</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="text-blue-600 mt-1">•</span>
+          <span><b>Before uploading:</b> Download and use the template below to ensure correct formatting</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Download Templates -->
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm mb-6">
+    <div class="p-6">
+      <h3 class="text-lg font-semibold text-slate-900">Download Templates</h3>
+      <p class="text-sm text-slate-600 mt-1">
+        Download these templates to ensure your data is formatted correctly before uploading.
+      </p>
+
+      <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        <!-- Validation Template -->
+        <a href="{{ url_for('static', filename='template_files/validation_rules.pdf') }}" download
+          class="group flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center">
+              <!-- file icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6"></path>
+                <path d="M16 13H8"></path>
+                <path d="M16 17H8"></path>
+                <path d="M10 9H8"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-900">Validation Rules</div>
+              <div class="text-xs text-slate-500">PDF format (.pdf)</div>
+            </div>
+          </div>
+
+          
+          <!-- download icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" x2="12" y1="15" y2="3"></line>
+          </svg>
+        </a>
+
+        <!-- Sales Template -->
+        <a href="{{ url_for('static', filename='template_files/sales_data_template.xlsx') }}" download
+          class="group flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center">
+              <!-- file icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6"></path>
+                <path d="M16 13H8"></path>
+                <path d="M16 17H8"></path>
+                <path d="M10 9H8"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-900">Sales Data Template</div>
+              <div class="text-xs text-slate-500">CSV format (.csv)</div>
+            </div>
+          </div>
+
+          <!-- download icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" x2="12" y1="15" y2="3"></line>
+          </svg>
+        </a>
+
+        <!-- Product Master Template -->
+        <a href="{{ url_for('static', filename='template_files/product_master_template.xlsx') }}" download
+          class="group flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-purple-50 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-purple-600" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6"></path>
+                <path d="M16 13H8"></path>
+                <path d="M16 17H8"></path>
+                <path d="M10 9H8"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-900">Product Master Template</div>
+              <div class="text-xs text-slate-500">CSV format (.csv)</div>
+            </div>
+          </div>
+
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" x2="12" y1="15" y2="3"></line>
+          </svg>
+        </a>
+
+        <!-- Inventory Template -->
+        <a href="{{ url_for('static', filename='template_files/inventory_template.xlsx') }}" download
+          class="group flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-600" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 2v6h6"></path>
+                <path d="M16 13H8"></path>
+                <path d="M16 17H8"></path>
+                <path d="M10 9H8"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="font-semibold text-slate-900">Inventory Data Template</div>
+              <div class="text-xs text-slate-500">CSV format (.csv)</div>
+            </div>
+          </div>
+
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" x2="12" y1="15" y2="3"></line>
+          </svg>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+
+
+
+  {% if duplicate_detected %}
+  <div class="p-4 rounded-xl border border-yellow-200 bg-yellow-50 text-yellow-900">
+    <div class="font-semibold">Duplicate file detected</div>
+    <div class="text-sm mt-1">
+      This file was uploaded before on <b>{{ duplicate_datetime }}</b> (File: <b>{{ duplicate_filename }}</b>).
+    </div>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+      <form method="POST" action="{{ url_for('upload') }}">
+        <input type="hidden" name="upload_type" value="{{ upload_type }}">
+        <input type="hidden" name="pending_filename" value="{{ pending_filename }}">
+        <input type="hidden" name="duplicate_action" value="cancel">
+        <button class="px-4 py-2 rounded-lg border bg-white">Cancel</button>
+      </form>
+
+      <form method="POST" action="{{ url_for('upload') }}">
+        <input type="hidden" name="upload_type" value="{{ upload_type }}">
+        <input type="hidden" name="pending_filename" value="{{ pending_filename }}">
+        <input type="hidden" name="duplicate_action" value="reupload">
+        <button class="px-4 py-2 rounded-lg bg-blue-600 text-white">Re-upload as new batch</button>
+      </form>
+
+      <form method="POST" action="{{ url_for('upload') }}">
+        <input type="hidden" name="upload_type" value="{{ upload_type }}">
+        <input type="hidden" name="pending_filename" value="{{ pending_filename }}">
+        <input type="hidden" name="duplicate_action" value="overwrite">
+        <button class="px-4 py-2 rounded-lg bg-red-600 text-white">Overwrite previous batch</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+
+  <!-- Upload File -->
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+    <div class="p-6 space-y-5">
+
+      <div>
+        <h3 class="text-lg font-semibold text-slate-900">Upload File</h3>
+        <p id="uploadHelpText" class="text-sm text-slate-600">
+          Select a sales data file and upload it to the system.
+        </p>
+      </div>
+
+      <!-- File upload form -->
+      <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <!-- Upload Type -->
+        <div class="space-y-2">
+          <label for="upload_type" class="block text-sm font-medium text-slate-700">
+            Select Upload Type <span class="text-red-500">*</span>
+          </label>
+
+          <select id="upload_type" name="upload_type" required
+            class="w-full h-11 border border-slate-300 rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="sales" selected>Sales Data</option>
+            <option value="products">Product Master</option>
+            <option value="inventory">Inventory</option>
+          </select>
+
+          <p id="uploadTypeHint" class="text-xs text-slate-500">
+            Choose the file type so the system validates the correct columns.
+          </p>
+        </div>
+
+        <!-- File input -->
+        <div class="space-y-2">
+          <label id="fileLabel" for="sales_file" class="block text-sm font-medium text-slate-700">
+            Choose File <span class="text-red-500">*</span>
+          </label>
+
+          <!-- ✅ FIXED accept -->
+          <input id="sales_file" name="sales_file" type="file" accept=".csv,.xlsx,.xls" class="block w-full text-sm text-slate-700
+             file:mr-4 file:py-2 file:px-4
+             file:rounded-lg file:border-0
+             file:text-sm file:font-semibold
+             file:bg-slate-100 file:text-slate-800
+             hover:file:bg-slate-200
+             border border-slate-300 rounded-lg p-2" required />
+
+          <p id="fileHint" class="text-xs text-slate-500">
+            Tip: CSV is recommended for faster upload and fewer formatting issues.
+          </p>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <path d="M7 10l5-5 5 5"></path>
+              <path d="M12 15V5"></path>
+            </svg>
+            Upload File
+          </button>
+
+          <button type="reset"
+            class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">
+            Clear
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </section>
+
+  <!-- Small JS: update text based on upload type (UI only, no backend logic) -->
+  <script>
+    (function () {
+      const typeEl = document.getElementById("upload_type");
+      const helpEl = document.getElementById("uploadHelpText");
+      const labelEl = document.getElementById("fileLabel");
+      const hintEl = document.getElementById("fileHint");
+
+      function applyText() {
+        const t = (typeEl.value || "sales").toLowerCase();
+
+        if (t === "sales") {
+          helpEl.textContent = "Upload Sales Data (monthly) for forecasting and monthly sales reporting.";
+          labelEl.innerHTML = 'Choose Sales File <span class="text-red-500">*</span>';
+          hintEl.textContent = "Expected columns: Part Number, Part Description, Quantity Sold, Sale Date, Unit Price, Customer ID, Location.";
+        } else if (t === "products") {
+          helpEl.textContent = "Upload Product Master data to support reports (name, category, unit cost).";
+          labelEl.innerHTML = 'Choose Product Master File <span class="text-red-500">*</span>';
+          hintEl.textContent = "Expected columns: Part Number, Part Name, Category, Unit Cost.";
+        } else if (t === "inventory") {
+          helpEl.textContent = "Upload Inventory data to calculate stock aging (current stock and stock start date).";
+          labelEl.innerHTML = 'Choose Inventory File <span class="text-red-500">*</span>';
+          hintEl.textContent = "Expected columns: Part Number, Current Stock Qty, Stock Start Date (YYYY-MM-DD).";
+        }
+      }
+
+      typeEl.addEventListener("change", applyText);
+      applyText(); // set initial
+    })();
+  </script>
+
+
+  <!-- Upload History -->
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+    <div class="p-6 space-y-4">
+
+      <!-- Header row -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <h3 class="text-lg font-semibold text-slate-900">Upload History</h3>
+      </div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-slate-500 border-b">
+            <tr>
+              <th class="text-left py-3 pr-4 font-semibold">FILENAME</th>
+              <th class="text-left py-3 pr-4 font-semibold">UPLOAD DATE &amp; TIME</th>
+              <th class="text-left py-3 pr-4 font-semibold">TYPE</th>
+              <th class="text-left py-3 pr-4 font-semibold">STATUS</th>
+              <th class="text-left py-3 pr-4 font-semibold">INSERTED</th>
+              <th class="text-left py-3 pr-4 font-semibold">FAILED</th>
+              <th class="text-left py-3 pr-4 font-semibold">REMARKS</th>
+              <th class="text-left py-3 pr-2 font-semibold">ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y">
+
+            {% if upload_history and upload_history|length > 0 %}
+            {% for row in upload_history %}
+            <tr class="text-slate-800 align-top">
+
+              <!-- Filename -->
+              <td class="py-4 pr-4 font-medium whitespace-nowrap">
+                {{ row.filename }}
+              </td>
+
+              <!-- Datetime -->
+              <td class="py-4 pr-4 whitespace-nowrap">
+                {{ row.upload_datetime }}
+              </td>
+
+              <!-- Type -->
+              <td class="py-4 pr-4 whitespace-nowrap">
+                {{ row.upload_type if row.upload_type else '-' }}
+              </td>
+
+              <!-- Status badge -->
+              <td class="py-4 pr-4">
+                {% if row.status == "Success" %}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                  Success
+                </span>
+                {% elif row.status == "Failed" %}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                  Failed
+                </span>
+                {% else %}
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">
+                  {{ row.status }}
+                </span>
+                {% endif %}
+              </td>
+
+              <!-- Inserted -->
+              <td class="py-4 pr-4 whitespace-nowrap">{{ row.records_inserted }}</td>
+
+              <!-- Failed -->
+              <td class="py-4 pr-4 whitespace-nowrap">{{ row.failed_rows if row.failed_rows is not none else 0 }}</td>
+
+              <!-- Remarks (truncate long text) -->
+              <td class="py-4 pr-4 max-w-md">
+                <div class="text-slate-700 line-clamp-2">
+                  {{ row.remarks if row.remarks else "-" }}
+                </div>
+              </td>
+
+              <!-- Actions -->
+              <td class="py-4 pr-2">
+                <div class="flex items-center gap-4">
+
+                  <!-- DOWNLOAD ERRORS -->
+                  {% if row.error_file_path and (row.failed_rows or 0) > 0 %}
+                  <a href="{{ url_for('download_upload_error_file', record_id=row.id) }}" class="text-red-600 hover:text-red-800" title="Download Error File">
+                    <!-- Download icon -->
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" x2="12" y1="15" y2="3"></line>
+                    </svg>
+                  </a>
+                  {% endif %}
+
+                  <!-- VIEW (Modal popup) -->
+                  <button type="button" class="text-blue-600 hover:text-blue-800" title="View Remarks"
+                    onclick="openRemarksModal(this)" data-id="{{ row.id }}" data-filename="{{ row.filename }}" data-datetime="{{ row.upload_datetime }}" data-type="{{ row.upload_type }}" data-status="{{ row.status }}" data-inserted="{{ row.records_inserted }}" data-failed="{{ row.failed_rows if row.failed_rows is not none else 0 }}" data-remarks="{{ row.remarks|default('-')|e }}" data-has-error-file="{{ 1 if row.error_file_path and (row.failed_rows or 0) > 0 else 0 }}" data-error-download-url="{% if row.error_file_path and (row.failed_rows or 0) > 0 %}{{ url_for('download_upload_error_file', record_id=row.id) }}{% endif %}">
+                    <!-- Eye icon -->
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+
+                  <!-- DELETE (POST form) -->
+                  <form method="POST" action="{{ url_for('delete_upload_history_record', record_id=row.id) }}"
+                    class="inline" id="deleteForm-{{ row.id }}">
+                    <button type="button" class="text-red-500 hover:text-red-700" title="Delete"
+                      onclick="openDeleteModal('{{ row.id }}', '{{ row.filename|e }}')">
+                      <!-- Trash icon -->
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M8 6V4h8v2"></path>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                      </svg>
+                    </button>
+                  </form>
+
+                  <!-- Delete Confirmation Modal (shared) -->
+
+
+              </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <!-- Empty state -->
+            <tr>
+              <td colspan="8" class="py-8 text-center text-slate-500">
+                No upload history yet. Upload a file to see records here.
+              </td>
+            </tr>
+            {% endif %}
+
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </section>
+
+  
+  <!-- View Upload Details Modal -->
+  <div id="remarksModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" aria-hidden="true">
+    <div class="modal-panel w-full max-w-2xl rounded-2xl bg-white shadow-xl transform transition duration-200 scale-95 opacity-0">
+      <div class="flex items-start justify-between px-6 py-4 border-b">
+        <div>
+          <h3 class="text-lg font-semibold text-slate-900">Upload Details</h3>
+          <p id="modalSubTitle" class="text-sm text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" class="text-slate-500 hover:text-slate-700" onclick="closeRemarksModal()">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-6 py-4">
+        <div class="grid grid-cols-2 gap-4 text-sm">
+          <div><div class="text-slate-500">Filename</div><div id="modalFilename" class="font-medium text-slate-900 break-all"></div></div>
+          <div><div class="text-slate-500">Upload Date & Time</div><div id="modalDatetime" class="font-medium text-slate-900"></div></div>
+          <div><div class="text-slate-500">Type</div><div id="modalType" class="font-medium text-slate-900"></div></div>
+          <div><div class="text-slate-500">Status</div><div id="modalStatus" class="font-medium text-slate-900"></div></div>
+          <div><div class="text-slate-500">Inserted</div><div id="modalInserted" class="font-medium text-slate-900"></div></div>
+          <div><div class="text-slate-500">Failed</div><div id="modalFailed" class="font-medium text-slate-900"></div></div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-slate-500 text-sm">Remarks</div>
+          <div id="modalRemarks" class="mt-1 p-3 rounded-xl bg-slate-50 text-slate-800 text-sm whitespace-pre-wrap"></div>
+        </div>
+
+        <div id="modalErrorDownloadWrap" class="mt-4 hidden">
+          <a id="modalErrorDownloadLink" href="#" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            Download Error File
+          </a>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t flex justify-end">
+        <button type="button" class="px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50" onclick="closeRemarksModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+<!--For view box model-->
+  <script>
+  function openRemarksModal(btn) {
+    const modal = document.getElementById("remarksModal");
+    if (!modal || !btn) return;
+
+    // Fill fields
+    document.getElementById("modalFilename").textContent = btn.dataset.filename || "-";
+    document.getElementById("modalDatetime").textContent = btn.dataset.datetime || "-";
+    document.getElementById("modalType").textContent = btn.dataset.type || "-";
+    document.getElementById("modalStatus").textContent = btn.dataset.status || "-";
+    document.getElementById("modalInserted").textContent = btn.dataset.inserted || "0";
+    document.getElementById("modalFailed").textContent = btn.dataset.failed || "0";
+    document.getElementById("modalRemarks").textContent = btn.dataset.remarks || "-";
+
+    const sub = document.getElementById("modalSubTitle");
+    if (sub) sub.textContent = `Batch ID: ${btn.dataset.id || "-"}`;
+
+    const hasError = (btn.dataset.hasErrorFile || "0") === "1";
+    const wrap = document.getElementById("modalErrorDownloadWrap");
+    const link = document.getElementById("modalErrorDownloadLink");
+    if (wrap && link) {
+      if (hasError && btn.dataset.errorDownloadUrl) {
+        link.href = btn.dataset.errorDownloadUrl;
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+        link.href = "#";
+      }
+    }
+
+    // Show modal
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+
+    const panel = modal.querySelector(".modal-panel");
+    if (panel) {
+      // animate in
+      requestAnimationFrame(() => {
+        panel.classList.remove("scale-95", "opacity-0");
+        panel.classList.add("scale-100", "opacity-100");
+      });
+    }
+
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeRemarksModal() {
+    const modal = document.getElementById("remarksModal");
+    if (!modal) return;
+
+    const panel = modal.querySelector(".modal-panel");
+    if (panel) {
+      panel.classList.remove("scale-100", "opacity-100");
+      panel.classList.add("scale-95", "opacity-0");
+    }
+
+    setTimeout(() => {
+      modal.classList.add("hidden");
+      modal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }, 150);
+  }
+
+  // Close on backdrop click
+  document.addEventListener("click", function (e) {
+    const modal = document.getElementById("remarksModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    if (e.target === modal) closeRemarksModal();
+  });
+
+  // Close on ESC
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeRemarksModal();
+  });
+</script>
+
+
+  <!-- Delete Confirmation Modal  -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" onclick="closeDeleteModal()"></div>
+
+    <div class="relative mx-auto mt-32 w-[92%] max-w-md">
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-lg overflow-hidden">
+
+        <div class="p-5 border-b bg-slate-50 flex items-center justify-between">
+          <h4 class="text-base font-semibold text-slate-900">Confirm Delete</h4>
+          <button type="button" onclick="closeDeleteModal()" class="p-2 rounded-lg text-slate-500 hover:text-slate-700">
+            ✕
+          </button>
+        </div>
+
+        <div class="p-5 space-y-2">
+          <p class="text-sm text-slate-700">
+            Are you sure you want to delete this upload history record?
+          </p>
+          <p class="text-sm text-slate-500 break-words">
+            <span class="font-semibold">File:</span>
+            <span id="deleteFileName"></span>
+          </p>
+          <p class="text-xs text-slate-500">This action cannot be undone.</p>
+        </div>
+
+        <div class="p-5 border-t flex justify-end gap-2">
+          <button type="button" onclick="closeDeleteModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+
+          <button type="button" onclick="confirmDelete()"
+            class="px-4 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700">
+            Delete
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!--For Delect icon -->
+  <script>
+    let deleteTargetId = null;
+
+    function openDeleteModal(id, filename) {
+      deleteTargetId = id;
+
+      // Set filename in modal text
+      const fileEl = document.getElementById("deleteFileName");
+      if (fileEl) fileEl.textContent = filename || "(unknown file)";
+
+      // Show modal
+      const modal = document.getElementById("deleteModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      // Optional: lock background scroll
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+
+      const modal = document.getElementById("deleteModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      document.body.style.overflow = "";
+    }
+
+    function confirmDelete() {
+      if (!deleteTargetId) return;
+
+      // Submit the correct form
+      const form = document.getElementById(`deleteForm-${deleteTargetId}`);
+      if (form) form.submit();
+    }
+
+    // ESC to close
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("deleteModal");
+      const isOpen = modal && !modal.classList.contains("hidden");
+
+      if (e.key === "Escape" && isOpen) {
+        closeDeleteModal();
+      }
+    });
+  </script>
+
+  {% endblock %}

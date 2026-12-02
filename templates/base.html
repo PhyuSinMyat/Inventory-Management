@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoParts Inventory - Admin</title>
+
+    <!-- Tailwind (fastest to match bolt.new UI style) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
+        <div class="h-[65px] px-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">
+                    AI
+                </div> -->
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">AutoParts Inventory</h1>
+                    <p class="text-xs text-slate-600 hidden sm:block">AI-Driven Demand Forecasting</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-3 px-3 py-2 bg-slate-50 rounded-lg">
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-slate-900">Admin</p>
+                        <p class="text-xs text-slate-600 capitalize">management</p>
+                    </div>
+                </div>
+
+                <!-- Logout button placeholder (will connect to login later) -->
+                <a href="#" class="p-2 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors" title="Logout">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-slate-200 h-[calc(100vh-65px)] sticky top-[65px]">
+            <nav class="p-4 space-y-2">
+
+                <nav class="p-4 space-y-2">
+
+                    <!-- Dashboard -->
+                    <a href="{{ url_for('dashboard') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'dashboard' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                        </svg>
+                        <span class="font-medium flex-1">Dashboard</span>
+                    </a>
+
+                    <!-- Inventory & SKUs -->
+                    <a href="{{ url_for('inventory') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'inventory' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                            </path>
+                            <path d="M3.3 7l8.7 5 8.7-5"></path>
+                            <path d="M12 22V12"></path>
+                        </svg>
+                        <span class="font-medium flex-1">Inventory &amp; SKUs</span>
+                    </a>
+
+                    <!-- Demand Forecasting -->
+                    <a href="{{ url_for('forecasting') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'forecasting' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 17l6-6 4 4 7-7"></path>
+                            <path d="M14 8h6v6"></path>
+                        </svg>
+                        <span class="font-medium flex-1">Demand Forecasting</span>
+                    </a>
+
+                    <!-- Data Upload -->
+                    <a href="{{ url_for('upload') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'upload' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <path d="M7 10l5-5 5 5"></path>
+                            <path d="M12 15V5"></path>
+                        </svg>
+                        <span class="font-medium flex-1">Data Upload</span>
+                    </a>
+
+                    <!-- Reports -->
+                    <a href="{{ url_for('reports') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'reports' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <path d="M14 2v6h6"></path>
+                            <path d="M16 13H8"></path>
+                            <path d="M16 17H8"></path>
+                            <path d="M10 9H8"></path>
+                        </svg>
+                        <span class="font-medium flex-1">Reports</span>
+                    </a>
+
+                    <!-- Alerts & Slow-Moving -->
+                    <a href="{{ url_for('alerts') }}" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
+            text-slate-700 hover:bg-slate-50
+            {% if active_page == 'alerts' %}sidebar-link-active{% endif %}">
+                        <!-- icon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z">
+                            </path>
+                            <path d="M12 9v4"></path>
+                            <path d="M12 17h.01"></path>
+                        </svg>
+                        <span class="font-medium flex-1">Alerts &amp; Slow-Moving</span>
+                    </a>
+
+                </nav>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <div>
+    <h2 class="text-2xl font-bold text-slate-900">Alerts & Slow Moving</h2>
+    <p class="text-slate-600 text-sm mt-1">
+      Connected to the same data as Upload / Reports / Dashboard. Low-stock uses Reorder Level. Slow-moving uses last sale date (or stock start date if no sales).
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Out of stock -->
+    <div class="bg-white p-6 rounded-lg border border-slate-200">
+      <h3 class="font-semibold mb-3 text-red-700">Out of Stock ({{ out_of_stock|length }})</h3>
+      <ul class="space-y-2 text-sm">
+        {% for item in out_of_stock %}
+          <li class="flex justify-between gap-2">
+            <span class="font-mono">{{ item.part_number }}</span>
+            <span class="text-slate-700">{{ item.part_name or "—" }}</span>
+          </li>
+        {% endfor %}
+        {% if out_of_stock|length == 0 %}
+          <li class="text-slate-500">No items.</li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Low stock -->
+    <div class="bg-white p-6 rounded-lg border border-slate-200">
+      <h3 class="font-semibold mb-3 text-orange-700">Low Stock ({{ low_stock|length }})</h3>
+      <ul class="space-y-2 text-sm">
+        {% for item in low_stock %}
+          <li class="flex justify-between gap-2">
+            <span class="font-mono">{{ item.part_number }}</span>
+            <span class="text-slate-700">{{ item.current_stock_qty }} / {{ item.reorder_level }}</span>
+          </li>
+        {% endfor %}
+        {% if low_stock|length == 0 %}
+          <li class="text-slate-500">No items.</li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Slow moving -->
+    <div class="bg-white p-6 rounded-lg border border-slate-200">
+      <h3 class="font-semibold mb-3 text-slate-800">Slow Moving ({{ slow_moving|length }})</h3>
+      <ul class="space-y-2 text-sm">
+        {% for item in slow_moving %}
+          <li class="flex flex-col gap-1 border-b pb-2 last:border-b-0 last:pb-0">
+            <div class="flex justify-between gap-2">
+              <span class="font-mono">{{ item.part_number }}</span>
+              <span class="text-slate-700">{{ item.part_name or "—" }}</span>
+            </div>
+            <div class="text-xs text-slate-500">
+              Last sale: {{ item.last_sale_date or "—" }}
+              {% if item.days_since_last_sale is not none %} ({{ item.days_since_last_sale }} days ago){% endif %}
+            </div>
+          </li>
+        {% endfor %}
+        {% if slow_moving|length == 0 %}
+          <li class="text-slate-500">No items.</li>
+        {% endif %}
+      </ul>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="w-full">
+
+  <div class="text-sm text-slate-500 mb-2">
+    Dashboard &nbsp;›&nbsp; <span class="text-slate-900 font-medium">Reports</span>
+  </div>
+
+  <h1 class="text-3xl font-bold text-slate-900">Reports</h1>
+  <p class="text-slate-500 mt-1 mb-6">Generate and manage sales and inventory reports</p>
+
+  <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+
+    <!-- Tabs -->
+    <div class="border-b border-slate-200">
+      <div class="flex gap-6 px-6 pt-4">
+        <button id="tabMonthly" type="button"
+                class="flex items-center gap-2 pb-3 border-b-2 font-medium text-sm">
+          Monthly Sales Report
+        </button>
+        <button id="tabAging" type="button"
+                class="flex items-center gap-2 pb-3 border-b-2 font-medium text-sm">
+          Stock Aging Report
+        </button>
+      </div>
+    </div>
+
+    <div class="p-6">
+
+      <!-- ========================= -->
+      <!-- MONTHLY SALES PANEL -->
+      <!-- ========================= -->
+      <div id="panelMonthly">
+        <h2 class="text-lg font-semibold text-slate-900">Report Filters</h2>
+
+        <form method="POST" action="{{ url_for('reports') }}">
+          <input type="hidden" name="form_type" value="monthly">
+
+          <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+
+            <!-- Month -->
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-slate-700 mb-2">
+                Month <span class="text-red-500">*</span>
+              </label>
+              <select name="month" class="w-full h-11 rounded-lg border border-slate-300 px-3" required>
+                <option value="1"  {% if month == 1 %}selected{% endif %}>January</option>
+                <option value="2"  {% if month == 2 %}selected{% endif %}>February</option>
+                <option value="3"  {% if month == 3 %}selected{% endif %}>March</option>
+                <option value="4"  {% if month == 4 %}selected{% endif %}>April</option>
+                <option value="5"  {% if month == 5 %}selected{% endif %}>May</option>
+                <option value="6"  {% if month == 6 %}selected{% endif %}>June</option>
+                <option value="7"  {% if month == 7 %}selected{% endif %}>July</option>
+                <option value="8"  {% if month == 8 %}selected{% endif %}>August</option>
+                <option value="9"  {% if month == 9 %}selected{% endif %}>September</option>
+                <option value="10" {% if month == 10 %}selected{% endif %}>October</option>
+                <option value="11" {% if month == 11 %}selected{% endif %}>November</option>
+                <option value="12" {% if month == 12 %}selected{% endif %}>December</option>
+              </select>
+            </div>
+
+            <!-- Year -->
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-slate-700 mb-2">
+                Year <span class="text-red-500">*</span>
+              </label>
+              <select name="year" class="w-full h-11 rounded-lg border border-slate-300 px-3" required>
+                <option value="2026" {% if year == 2026 %}selected{% endif %}>2026</option>
+                <option value="2025" {% if year == 2025 %}selected{% endif %}>2025</option>
+                <option value="2024" {% if year == 2024 %}selected{% endif %}>2024</option>
+                <option value="2023" {% if year == 2023 %}selected{% endif %}>2023</option>
+              </select>
+            </div>
+
+            <!-- Actions -->
+            <div class="lg:col-span-6 flex gap-3 justify-end">
+              <!-- Export CSV (secondary) -->
+              <a
+                href="/reports/monthly-sales/export?month={{ month }}&year={{ year }}"
+                class="inline-flex items-center justify-center h-11 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                title="Download CSV for the currently selected month/year"
+              >
+                Export CSV
+              </a>
+
+              <!-- Generate (primary) -->
+              <button type="submit"
+                      class="inline-flex items-center justify-center h-11 px-6 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                Generate Report
+              </button>
+            </div>
+
+          </div>
+        </form>
+
+        <div class="mt-6">
+          {% if not monthly_generated %}
+            <div class="border border-dashed border-slate-300 rounded-xl h-64 flex items-center justify-center">
+              <div class="text-center text-slate-500">
+                <p class="font-medium">No report generated yet</p>
+              </div>
+            </div>
+          {% else %}
+            {% if monthly_rows|length == 0 %}
+              <div class="border border-dashed border-slate-300 rounded-xl h-64 flex items-center justify-center">
+                <div class="text-center text-slate-500">
+                  <p class="font-medium">No monthly sales data found.</p>
+                </div>
+              </div>
+            {% else %}
+              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <h3 class="text-base font-semibold text-slate-900">Sales Summary</h3>
+                    <p class="text-sm text-slate-500">Month {{ month }}, Year {{ year }}</p>
+                  </div>
+
+                  <!-- Quick export link near results too (nice UX) -->
+                  <a
+                    href="/reports/monthly-sales/export?month={{ month }}&year={{ year }}"
+                    class="inline-flex items-center justify-center h-9 px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold"
+                  >
+                    Export CSV
+                  </a>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="min-w-full text-sm">
+                    <thead class="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th class="px-4 py-3 text-left">Part</th>
+                        <th class="px-4 py-3 text-left">Category</th>
+                        <th class="px-4 py-3 text-right">Total Qty Sold</th>
+                        <th class="px-4 py-3 text-right">Total Value ($)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                      {% for r in monthly_rows %}
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3">
+                            <div class="font-medium text-slate-900">{{ r.part_name }}</div>
+                            <div class="text-xs text-slate-500">{{ r.part_number }}</div>
+                          </td>
+                          <td class="px-4 py-3">
+                            {{ r.category if r.category else "Uncategorized" }}
+                          </td>
+                          <td class="px-4 py-3 text-right font-medium text-slate-900">
+                            {{ r.total_qty }}
+                          </td>
+                          <td class="px-4 py-3 text-right font-semibold text-slate-900">
+                            {{ "%.2f"|format(r.total_value) }}
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ========================= -->
+      <!-- STOCK AGING PANEL -->
+      <!-- ========================= -->
+      <div id="panelAging" class="hidden">
+        <h2 class="text-lg font-semibold text-slate-900">Report Filters</h2>
+
+        <form method="POST" action="{{ url_for('reports') }}">
+          <input type="hidden" name="form_type" value="aging">
+
+          <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+
+            <!-- Status -->
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-slate-700 mb-2">
+                Status Filter <span class="text-red-500">*</span>
+              </label>
+              <select name="status_filter" class="w-full h-11 rounded-lg border border-slate-300 px-3">
+                <option value="show_all" {% if status_filter == "show_all" %}selected{% endif %}>Show All</option>
+                <option value="slow_moving" {% if status_filter == "slow_moving" %}selected{% endif %}>Slow Moving</option>
+                <option value="obsolete" {% if status_filter == "obsolete" %}selected{% endif %}>Obsolete</option>
+              </select>
+            </div>
+
+            <!-- Year -->
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-slate-700 mb-2">
+                Year <span class="text-red-500">*</span>
+              </label>
+              <select name="aging_year" class="w-full h-11 rounded-lg border border-slate-300 px-3">
+                <option value="2026" {% if aging_year == 2026 %}selected{% endif %}>2026</option>
+                <option value="2025" {% if aging_year == 2025 %}selected{% endif %}>2025</option>
+                <option value="2024" {% if aging_year == 2024 %}selected{% endif %}>2024</option>
+                <option value="2023" {% if aging_year == 2023 %}selected{% endif %}>2023</option>
+              </select>
+            </div>
+
+            <!-- Actions -->
+            <div class="lg:col-span-6 flex gap-3 justify-end">
+              <!-- Export CSV (secondary) -->
+              <a
+                href="/reports/stock-aging/export?year={{ aging_year }}&status={{ status_filter }}"
+                class="inline-flex items-center justify-center h-11 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                title="Download CSV for the currently selected filter"
+              >
+                Export CSV
+              </a>
+
+              <!-- Generate (primary) -->
+              <button type="submit"
+                      class="inline-flex items-center justify-center h-11 px-6 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                Generate Report
+              </button>
+            </div>
+
+          </div>
+        </form>
+
+        <div class="mt-6">
+          {% if not aging_generated %}
+            <div class="border border-dashed border-slate-300 rounded-xl h-64 flex items-center justify-center">
+              <div class="text-center text-slate-500">
+                <p class="font-medium">No report generated yet</p>
+              </div>
+            </div>
+
+          {% else %}
+            {% if aging_rows|length == 0 %}
+              <div class="border border-dashed border-slate-300 rounded-xl h-64 flex items-center justify-center">
+                <div class="text-center text-slate-500">
+                  <p class="font-medium">No inventory data found.</p>
+                </div>
+              </div>
+
+            {% else %}
+              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <h3 class="text-base font-semibold text-slate-900">Stock Aging Results</h3>
+                    <p class="text-sm text-slate-500">Year {{ aging_year }} • Filter: {{ status_filter }}</p>
+                  </div>
+
+                  <a
+                    href="/reports/stock-aging/export?year={{ aging_year }}&status={{ status_filter }}"
+                    class="inline-flex items-center justify-center h-9 px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold"
+                  >
+                    Export CSV
+                  </a>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="min-w-full text-sm">
+                    <thead class="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th class="px-4 py-3 text-left">Part</th>
+                        <th class="px-4 py-3 text-left">Category</th>
+                        <th class="px-4 py-3 text-right">Stock Qty</th>
+                        <th class="px-4 py-3 text-right">Unit Cost</th>
+                        <th class="px-4 py-3 text-right">Stock Value</th>
+                        <th class="px-4 py-3 text-right">Days In Stock</th>
+                        <th class="px-4 py-3 text-right">Last Sale Date</th>
+                        <th class="px-4 py-3 text-right">Days Since Sale</th>
+                        <th class="px-4 py-3 text-left">Status</th>
+                      </tr>
+                    </thead>
+
+                    <tbody class="divide-y">
+                      {% for r in aging_rows %}
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3">
+                            <div class="font-medium text-slate-900">
+                              {{ r.part_name if r.part_name else r.part_number }}
+                            </div>
+                            <div class="text-xs text-slate-500">{{ r.part_number }}</div>
+                          </td>
+                          <td class="px-4 py-3">
+                            {{ r.category if r.category else "Uncategorized" }}
+                          </td>
+                          <td class="px-4 py-3 text-right">{{ r.current_stock_qty }}</td>
+                          <td class="px-4 py-3 text-right">{{ "%.2f"|format(r.unit_cost) }}</td>
+                          <td class="px-4 py-3 text-right font-semibold">{{ "%.2f"|format(r.stock_value) }}</td>
+                          <td class="px-4 py-3 text-right">{{ r.days_in_stock }}</td>
+                          <td class="px-4 py-3 text-right">{{ r.last_sale_date if r.last_sale_date else "-" }}</td>
+                          <td class="px-4 py-3 text-right">{{ r.days_since_last_sale if r.days_since_last_sale is not none else "-" }}</td>
+                          <td class="px-4 py-3">
+                            {% if r.status == "Obsolete" %}
+                              <span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Obsolete</span>
+                            {% elif r.status == "Slow Moving" %}
+                              <span class="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Slow Moving</span>
+                            {% else %}
+                              <span class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Normal</span>
+                            {% endif %}
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const tabMonthly = document.getElementById("tabMonthly");
+  const tabAging = document.getElementById("tabAging");
+  const panelMonthly = document.getElementById("panelMonthly");
+  const panelAging = document.getElementById("panelAging");
+
+  function setActive(tab) {
+    if (tab === "monthly") {
+      panelMonthly.classList.remove("hidden");
+      panelAging.classList.add("hidden");
+
+      tabMonthly.style.borderColor = "rgb(37 99 235)";
+      tabMonthly.style.color = "rgb(37 99 235)";
+      tabAging.style.borderColor = "transparent";
+      tabAging.style.color = "rgb(100 116 139)";
+    } else {
+      panelAging.classList.remove("hidden");
+      panelMonthly.classList.add("hidden");
+
+      tabAging.style.borderColor = "rgb(37 99 235)";
+      tabAging.style.color = "rgb(37 99 235)";
+      tabMonthly.style.borderColor = "transparent";
+      tabMonthly.style.color = "rgb(100 116 139)";
+    }
+  }
+
+  // default tab from backend
+  const activeTab = "{{ active_tab }}";
+  setActive(activeTab === "aging" ? "aging" : "monthly");
+
+  tabMonthly.addEventListener("click", () => setActive("monthly"));
+  tabAging.addEventListener("click", () => setActive("aging"));
+</script>
+
+{% endblock %}
